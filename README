@@ -1,11 +1,7 @@
 NAME
-
     Geo::Cache - Object interface for GPS waypoints
-    Geo::Gpx   - Output GPS waypoints in a variety of useful and
-                   quasi-standard formats.
 
 SYNOPSIS
-
         use Geo::Cache;
         my $wpt = Geo::Cache->new(
             lat  => '37.99815',
@@ -16,53 +12,66 @@ SYNOPSIS
             sym  => 'geocache',
             type => 'Geocache|Traditional Cache',
         );
-        $wpt->url('http://www.geocaching.com/');
-
-        my $wpt_from_xml = Geo::Cache->new( xml => $xml, );
+        $wpt->url('https://coord.info/GCGVW8');
 
         my $xml = $wpt->xml;
 
-        use Geo::Gpx;
-        my $gpx = Geo::Gpx->new( @waypoints );
-        my $xml = $gpx->gpx;
-        my $loc = $gpx->loc;
-
 DESCRIPTION
-
     Provide an object interface to Geocaching.com waypoints and/or
     geocaches, using the Groundspeak GPX file as the reference for what
     fields are valid.
 
-    Methods are provide for various of the fields that require special
-    treatment.
+    Three output methods are provided -- "gpx", "gpsdrive", and "loc", for
+    outputting a single waypoint in one of these three formats. These can be
+    used in conjunction with the Geo::Gpx module to produce files of those
+    formats.
 
-    The Geo::GPX module allows you to accumulate multiple waypoints, and
-    output the various file formats that are in use for these waypoints.
-    This currently includes GPX, Loc, and GPSDrive files. The first two
-    are generally associated with the Geocaching.com website. The
-    GPSDrive format is for use in the GPSDrive program. More
-    instructions for each will accompany some future version of this
-    module.
+METHODS
+  new
+    Create a new "Geo::Cache" object. Unknown fields are ignored.
+
+        my $wpt = Geo::Cache->new(
+            lat  => '37.99815',
+            lon  => '-85.302017',
+            name => 'GCGVW8',
+        );
+
+  Data methods
+    A data method is provided for each field: "lat lon time name desc url
+    urlname sym type". Calling the method with no argument returns the
+    value. Calling it with an argument sets the value.
+
+        my $name = $cache->name;
+        $cache->lon(-84.8934);
+
+  gpx, xml
+    Returns a blob of XML which constitutes one "<wpt>" block of a
+    Geocaching.com-style GPX data file. "xml" is an alias for "gpx".
+
+  loc
+    Returns the waypoint as a "<waypoint>" block of a ".loc" file.
+
+  gpsdrive
+    Returns the waypoint as one line of a GPSDrive waypoint file.
+
+SEE ALSO
+    Geo::Gpx, which reads and writes GPX files in general.
+
+    <https://www.geocaching.com/>
 
 AUTHOR
+    Rich Bowen (rbowen@rcbowen.com)
 
-    Rich Bowen
-    rbowen@rcbowen.com
+LICENSE
+    Copyright 2004-2026 Rich Bowen.
 
-COPYRIGHT
+    Licensed under the Apache License, Version 2.0 (the "License"); you may
+    not use this file except in compliance with the License. You may obtain
+    a copy of the License at <http://www.apache.org/licenses/LICENSE-2.0>
 
-    This program is free software; you can redistribute it and/or modify it
-    under the same terms as Perl itself.
-
-    The full text of the license can be found in the LICENSE file included
-    with this module.
-
-SUPPORT/BUGS/ETC
-
-    Please contact me at the address above with questions, patches,
-    comments, observations, amusing anecdotes, suggestions, or large
-    cash gifts. Or cache gifts, I suppose.
-
-    There's a reasonable chance that you can see the current cvs version
-    at http://cvs.rcbowen.com/
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
 

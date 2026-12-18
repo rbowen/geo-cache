@@ -18,8 +18,7 @@ my %manifest = map { /^(\S+)/ ? ( $1 => 1 ) : () } split /\n/, slurp('MANIFEST')
 my $pm = slurp('lib/Geo/Cache.pm');
 my $mf = slurp('Makefile.PL');
 
-TODO: {
-    local $TODO = 'Issue #1: modernize the distribution';
+{
 
     ok( eval { require Geo::Cache; 1 }, 'Geo::Cache loads' ) or diag $@;
 
