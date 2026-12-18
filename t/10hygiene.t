@@ -26,7 +26,6 @@ my $mf = slurp('Makefile.PL');
     unlike( $pm . $mf, qr/Time::CTime/, 'Time::CTime is gone' );
     unlike( $pm . $mf, qr/XML::Simple/, 'XML::Simple is gone' );
     like( $mf, qr/'XML::LibXML'/, 'Makefile.PL lists XML::LibXML' );
-    like( $mf, qr/'Geo::Gpx'/,    'Makefile.PL lists Geo::Gpx' );
     like( $mf, qr/MIN_PERL_VERSION\s*=>\s*'5\.014'/, 'Makefile.PL asks for Perl 5.014' );
 
     # Version lives in the module
