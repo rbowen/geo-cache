@@ -6,7 +6,7 @@ use XML::LibXML;
 use Geo::Cache;
 use Geo::Cache::Log;
 
-our $VERSION = '0.29';
+our $VERSION = '0.30';
 
 my %GPX_NS = (
     'http://www.topografix.com/GPX/1/0' => '1.0',
@@ -55,6 +55,46 @@ sub groundspeak_version { $_[0]{groundspeak_version} }
 sub caches              { @{ $_[0]{caches} } }
 sub count               { scalar @{ $_[0]{caches} } }
 sub cache               { $_[0]{by_code}{ $_[1] } }
+
+sub nearest {
+    my ( $self, $from, $n ) = @_;
+    my @d = $self->_by_distance($from);
+    splice @d, $n if defined $n && $n < @d;
+    return map { $_->[1] } @d;
+}
+
+sub within {
+    my ( $self, $from, $meters ) = @_;
+    return map { $_->[1] } grep { $_->[0] <= $meters } $self->_by_distance($from);
+}
+
+# [ meters, cache ] pairs, closest first
+sub _by_distance {
+    my ( $self, $from ) = @_;
+    my $p = Geo::Cache::_place($from);
+    return sort { $a->[0] <=> $b->[0] } map { [ Geo::Cache::_meters( $p, $_->point ), $_ ] } $self->caches;
+}
+
+sub bounds {
+    my $self = shift;
+    my %b;
+    for my $c ( $self->caches ) {
+        my ( $lat, $lon ) = ( $c->lat + 0, $c->lon + 0 );
+        $b{minlat} = $lat if !defined $b{minlat} || $lat < $b{minlat};
+        $b{maxlat} = $lat if !defined $b{maxlat} || $lat > $b{maxlat};
+        $b{minlon} = $lon if !defined $b{minlon} || $lon < $b{minlon};
+        $b{maxlon} = $lon if !defined $b{maxlon} || $lon > $b{maxlon};
+    }
+    return \%b;
+}
+
+sub to_gpx {
+    my $self = shift;
+    require Geo::Gpx;
+    my $gpx = Geo::Gpx->new;
+    $gpx->waypoints_add( map { $_->point } $self->caches ) if $self->count;
+    return $gpx;
+}
 
 sub _cache_from_wpt {
     my ( $self, $wpt ) = @_;
@@ -193,6 +233,26 @@ How many caches there are.
 =head2 cache( $code )
 
 The cache with that GC code, or undef.
+
+=head2 nearest( $place [, $n ] )
+
+Caches closest first. With C<$n>, only that many. C<$place> is anything
+L<Geo::Cache/distance_to> takes.
+
+=head2 within( $place, $meters )
+
+Caches no further than C<$meters> from C<$place>, closest first.
+
+=head2 bounds
+
+C<< { minlat, maxlat, minlon, maxlon } >> around all the caches, or an
+empty hash if there are none.
+
+=head2 to_gpx
+
+A L<Geo::Gpx> object with one waypoint per cache (see
+L<Geo::Cache/point>). Use it to merge caches with tracks and routes,
+save a file for a GPS, or write CSV with C<to_csv>.
 
 =head2 gpx_version
 

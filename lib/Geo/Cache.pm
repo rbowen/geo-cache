@@ -2,8 +2,9 @@ package Geo::Cache;
 use strict;
 use warnings;
 use Carp qw(croak);
+use Scalar::Util qw(blessed);
 
-our $VERSION = '0.29';
+our $VERSION = '0.30';
 
 my @FIELDS = qw(
   code id name lat lon placed url sym type container difficulty terrain
@@ -166,6 +167,68 @@ The cache's logs as L<Geo::Cache::Log> objects, in file order
 =cut
 
 sub logs { @{ $_[0]{logs} // [] } }
+
+=head2 point
+
+The cache as a L<Geo::Gpx::Point>: its coordinates, the code as
+C<name>, the cache's name as C<desc>, plus C<sym> and C<type>. Use it
+with anything in L<Geo::Gpx>.
+
+=cut
+
+sub point {
+    my $self = shift;
+    require Geo::Gpx;
+    my %f = ( lat => $self->{lat}, lon => $self->{lon} );
+    $f{name} = $self->{code}         if defined $self->{code};
+    $f{desc} = $self->{name}         if defined $self->{name};
+    $f{sym}  = $self->{sym}          if defined $self->{sym};
+    $f{type} = "Geocache|$self->{type}" if defined $self->{type};
+    return Geo::Gpx::Point->new(%f);
+}
+
+=head2 distance_to( $place )
+
+Meters from this cache to C<$place>, which can be another
+C<Geo::Cache>, a L<Geo::Gpx::Point>, C<[ $lat, $lon ]>, or a string
+C<"lat,lon">.
+
+=cut
+
+sub distance_to {
+    my ( $self, $there ) = @_;
+    return _meters( $self->point, _place($there) );
+}
+
+# Great-circle distance (haversine), mean earth radius 6371 km. Not
+# Geo::Gpx::Point::distance_to, which uses cos(lat1)**2 where the
+# formula has cos(lat1)*cos(lat2), so A to B differs from B to A.
+sub _meters {
+    my ( $p, $q ) = @_;
+    my $rad = atan2( 1, 1 ) / 45;
+    my ( $lat1, $lat2 ) = ( $p->lat * $rad, $q->lat * $rad );
+    my $dlat = $lat2 - $lat1;
+    my $dlon = ( $q->lon - $p->lon ) * $rad;
+    my $h    = sin( $dlat / 2 )**2 + cos($lat1) * cos($lat2) * sin( $dlon / 2 )**2;
+    return 6_371_000 * 2 * atan2( sqrt($h), sqrt( 1 - $h ) );
+}
+
+# Turn anything that names a place into a Geo::Gpx::Point
+sub _place {
+    my $there = shift;
+    require Geo::Gpx;
+    if ( blessed $there ) {
+        return $there                    if $there->isa('Geo::Gpx::Point');
+        return $there->point             if $there->can('point');
+    }
+    elsif ( ref $there eq 'ARRAY' && @$there == 2 ) {
+        return Geo::Gpx::Point->new( lat => $there->[0], lon => $there->[1] );
+    }
+    elsif ( defined $there && $there =~ /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/ ) {
+        return Geo::Gpx::Point->new( lat => $1, lon => $2 );
+    }
+    croak "Geo::Cache: can't use '" . ( $there // 'undef' ) . "' as a place";
+}
 
 =head2 attributes
 

@@ -11,9 +11,7 @@ require Geo::Cache::File;
 my $m    = Geo::Cache::File->new( input => 't/data/modern.gpx' );
 my $home = Geo::Gpx::Point->new( lat => 38.0406, lon => -84.5037 );
 
-TODO: {
-    local $TODO = 'Issue #5: points and distances';
-    todo_skip 'point() is not written yet', 1 unless Geo::Cache->can('point');
+{
 
     open my $mf, '<', 'Makefile.PL' or die;
     like( do { local $/; <$mf> }, qr/'Geo::Gpx'\s*=>/, 'Makefile.PL lists Geo::Gpx again' );
@@ -31,10 +29,20 @@ TODO: {
 
     # Distances in meters, whatever you measure from
     my $b = $m->cache('GCRB002');
-    my $d = $home->distance_to( $b->point );
+    my $d = $b->distance_to($home);
     cmp_ok( $d, '>', 1800, 'GCRB002 is about 1.8 km from home' );
     cmp_ok( $d, '<', 1850, '... not more' );
-    is( $b->distance_to($home),               $d, 'distance_to( Geo::Gpx::Point )' );
+
+    # One degree along the equator is 6371 km * pi / 180 = 111194.93 m
+    my $deg = Geo::Cache->new( lat => 0, lon => 0 )->distance_to( [ 0, 1 ] );
+    cmp_ok( abs( $deg - 111_194.93 ), '<', 0.01, 'one degree of longitude at the equator' );
+
+    # Lexington to Louisville, both ways the same (Geo::Gpx 1.11 gets
+    # these slightly different)
+    my $lex = Geo::Cache->new( lat => 38.0406, lon => -84.5037 );
+    my $lou = Geo::Cache->new( lat => 38.2527, lon => -85.7585 );
+    is( sprintf( '%.6f', $lex->distance_to($lou) ), sprintf( '%.6f', $lou->distance_to($lex) ), 'distance is the same both ways' );
+    cmp_ok( abs( $lex->distance_to($lou) - 112_000 ), '<', 1000, 'Lexington to Louisville is about 112 km' );
     is( $b->distance_to( [ 38.0406, -84.5037 ] ), $d, 'distance_to( [ lat, lon ] )' );
     is( $b->distance_to('38.0406,-84.5037'),   $d, 'distance_to( "lat,lon" )' );
     is( $a->distance_to($b), $b->distance_to($a), 'distance_to( Geo::Cache ) works both ways' );

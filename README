@@ -90,6 +90,15 @@ METHODS
     The cache's logs as Geo::Cache::Log objects, in file order (Pocket
     Queries put the newest first). An empty list if there are none.
 
+  point
+    The cache as a Geo::Gpx::Point: its coordinates, the code as "name", the
+    cache's name as "desc", plus "sym" and "type". Use it with anything in
+    Geo::Gpx.
+
+  distance_to( $place )
+    Meters from this cache to $place, which can be another "Geo::Cache", a
+    Geo::Gpx::Point, "[ $lat, $lon ]", or a string "lat,lon".
+
   attributes
     The icons on the cache page (dogs allowed, available at all times, ...)
     as hashrefs "{ id => 1, name => 'Dogs', inc => 1 }", in file order.
