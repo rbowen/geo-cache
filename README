@@ -90,6 +90,26 @@ METHODS
     The cache's logs as Geo::Cache::Log objects, in file order (Pocket
     Queries put the newest first). An empty list if there are none.
 
+  rot13( $text )
+    Geocaching.com shows hints in ROT13, so you can't read one by accident.
+    This is that: each letter moves 13 places, and doing it twice gets you
+    back where you started. Exportable.
+
+        use Geo::Cache qw(rot13);
+        print rot13('Haqre gur ebpx');    # Under the rock
+
+  hint_rot13
+    The hint in ROT13, for printing a cache sheet without spoiling it.
+
+  waypoints
+    Extra waypoints for this cache (parking, trailheads, stages of a
+    multi-cache) as Geo::Gpx::Point objects, once they've been read with
+    "add_waypoints" in Geo::Cache::File. Their "type" is something like
+    "Waypoint|Parking Area".
+
+  parking
+    The first parking waypoint, or undef. This is where you aim the car.
+
   point
     The cache as a Geo::Gpx::Point: its coordinates, the code as "name", the
     cache's name as "desc", plus "sym" and "type". Use it with anything in

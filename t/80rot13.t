@@ -7,9 +7,7 @@ use Test::More;
 
 use Geo::Cache::File;
 
-TODO: {
-    local $TODO = 'Issue #8: ROT13';
-    todo_skip 'rot13() is not written yet', 1 unless Geo::Cache->can('rot13');
+{
 
     is( Geo::Cache::rot13('Under the rock'), 'Haqre gur ebpx', 'rot13()' );
     is( Geo::Cache::rot13('Hail Eris! 5 fnords, 23 skidoo.'), 'Unvy Revf! 5 sabeqf, 23 fxvqbb.',

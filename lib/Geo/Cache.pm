@@ -3,8 +3,11 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Scalar::Util qw(blessed);
+use Exporter qw(import);
 
-our $VERSION = '0.32';
+our @EXPORT_OK = qw(rot13);
+
+our $VERSION = '0.33';
 
 my @FIELDS = qw(
   code id name lat lon placed url sym type container difficulty terrain
@@ -167,6 +170,32 @@ The cache's logs as L<Geo::Cache::Log> objects, in file order
 =cut
 
 sub logs { @{ $_[0]{logs} // [] } }
+
+=head2 rot13( $text )
+
+Geocaching.com shows hints in ROT13, so you can't read one by accident.
+This is that: each letter moves 13 places, and doing it twice gets you
+back where you started. Exportable.
+
+    use Geo::Cache qw(rot13);
+    print rot13('Haqre gur ebpx');    # Under the rock
+
+=cut
+
+sub rot13 {
+    my $text = shift;
+    return $text unless defined $text;
+    ( my $out = $text ) =~ tr/A-Za-z/N-ZA-Mn-za-m/;
+    return $out;
+}
+
+=head2 hint_rot13
+
+The hint in ROT13, for printing a cache sheet without spoiling it.
+
+=cut
+
+sub hint_rot13 { rot13( $_[0]{hint} // '' ) }
 
 =head2 waypoints
 

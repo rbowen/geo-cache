@@ -2,8 +2,9 @@ package Geo::Cache::Log;
 use strict;
 use warnings;
 use Carp qw(croak);
+use Geo::Cache ();
 
-our $VERSION = '0.32';
+our $VERSION = '0.33';
 
 my @FIELDS = qw(id date type finder finder_id text encoded lat lon);
 my %FIELD  = map { $_ => 1 } @FIELDS;
@@ -27,6 +28,11 @@ for my $field (@FIELDS) {
 }
 
 sub is_find { $FIND{ $_[0]{type} // '' } ? 1 : 0 }
+
+sub decoded_text {
+    my $self = shift;
+    return $self->{encoded} ? Geo::Cache::rot13( $self->{text} ) : $self->{text};
+}
 
 sub datetime {
     my $self = shift;
@@ -72,6 +78,12 @@ and undef otherwise.
 
 The date as a L<DateTime>. A date ending in C<Z> is UTC; one without a
 time zone is floating.
+
+=head2 decoded_text
+
+The text with ROT13 undone when C<encoded> is true. The flag is
+sometimes wrong (the 2004 sample has a plain log marked encoded), so
+C<text> is the safer default.
 
 =head2 is_find
 

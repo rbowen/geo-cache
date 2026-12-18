@@ -1,5 +1,9 @@
 Revision history for Geo::Cache
 
+0.33  (never released)
+    - #8: rot13() (exportable), hint_rot13() and Log::decoded_text().
+      ROT13 applied twice is still the identity. We checked.
+
 0.32  (never released)
     - #7: add_waypoints() reads a -wpts.gpx file; waypoints(), parking()
       and orphan_waypoints(). new() reads a Pocket Query zip directly.
