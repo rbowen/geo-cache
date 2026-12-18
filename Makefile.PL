@@ -14,10 +14,13 @@ WriteMakefile(
         'XML::LibXML' => 0,
         'Geo::Gpx'    => '1.11',
         'Scalar::Util' => 0,
+        'IO::Uncompress::Unzip' => 0,
         'DateTime::Format::ISO8601' => 0,
     },
     TEST_REQUIRES    => {
         'Test::More' => 0,
+        'File::Temp' => 0,
+        'IO::Compress::Zip' => 0,
     },
     META_MERGE       => {
         'meta-spec' => { version => 2 },

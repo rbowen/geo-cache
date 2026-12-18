@@ -6,7 +6,7 @@ use XML::LibXML;
 use Geo::Cache;
 use Geo::Cache::Log;
 
-our $VERSION = '0.31';
+our $VERSION = '0.32';
 
 my %GPX_NS = (
     'http://www.topografix.com/GPX/1/0' => '1.0',
@@ -22,6 +22,7 @@ sub new {
     my $doc;
     if ( defined $args{input} ) {
         croak "Geo::Cache::File: can't read $args{input}" unless -f $args{input} && -r _;
+        return $class->_from_zip( $args{input} ) if _is_zip( $args{input} );
         $doc = eval { XML::LibXML->load_xml( location => $args{input}, %safe ) }
           or croak "Geo::Cache::File: bad XML in $args{input}: " . _first_line($@);
     }
@@ -49,6 +50,70 @@ sub new {
     }
     return $self;
 }
+
+sub _is_zip {
+    my $path = shift;
+    open my $fh, '<:raw', $path or return 0;
+    read $fh, my $magic, 4;
+    return defined $magic && $magic eq "PK\x03\x04";
+}
+
+# A Pocket Query zip: 1234567.gpx (caches) and maybe 1234567-wpts.gpx
+sub _from_zip {
+    my ( $class, $path ) = @_;
+    require IO::Uncompress::Unzip;
+    my $bad = "Geo::Cache::File: bad zip $path";
+    my $z   = IO::Uncompress::Unzip->new( $path, Transparent => 0 )
+      or croak "$bad: $IO::Uncompress::Unzip::UnzipError";
+
+    my %member;
+    my $status;
+    for ( $status = 1 ; $status > 0 ; $status = $z->nextStream ) {
+        my $name = $z->getHeaderInfo->{Name};
+        my $data = '';
+        while ( ( $status = $z->read( my $buf ) ) > 0 ) { $data .= $buf }
+        last if $status < 0;
+        $member{$name} = $data;
+    }
+    croak "$bad: $IO::Uncompress::Unzip::UnzipError" if $status < 0;
+
+    my ($wpts) = grep { /-wpts\.gpx$/i } sort keys %member;
+    my ($main) = grep { /\.gpx$/i && !/-wpts\.gpx$/i } sort keys %member;
+    croak "Geo::Cache::File: no .gpx file in $path" unless defined $main;
+
+    my $self = $class->new( xml => $member{$main} );
+    $self->add_waypoints( xml => $member{$wpts} ) if defined $wpts;
+    return $self;
+}
+
+sub add_waypoints {
+    my ( $self, %args ) = @_;
+    require Geo::Gpx;
+    my $gpx;
+    if ( defined $args{input} ) {
+        croak "Geo::Cache::File: can't read $args{input}" unless -f $args{input} && -r _;
+        $gpx = Geo::Gpx->new( input => $args{input} );
+    }
+    elsif ( defined $args{xml} ) {
+        $gpx = Geo::Gpx->new( xml => $args{xml} );
+    }
+    else {
+        croak 'Geo::Cache::File: need input or xml';
+    }
+
+    # PKRB002 and S1RB002 belong to GCRB002: the first two letters change
+    my %by_suffix = map { substr( $_, 2 ) => $self->{by_code}{$_} } grep { length > 2 } keys %{ $self->{by_code} };
+    my $iter = $gpx->iterate_waypoints;
+    while ( my $pt = $iter->() ) {
+        my $name  = $pt->name // '';
+        my $cache = length $name > 2 ? $by_suffix{ substr( $name, 2 ) } : undef;
+        if ($cache) { $cache->_add_waypoint($pt) }
+        else        { push @{ $self->{orphans} }, $pt }
+    }
+    return $self;
+}
+
+sub orphan_waypoints { @{ $_[0]{orphans} // [] } }
 
 sub gpx_version         { $_[0]{gpx_version} }
 sub groundspeak_version { $_[0]{groundspeak_version} }
@@ -316,6 +381,23 @@ How many caches there are.
 =head2 cache( $code )
 
 The cache with that GC code, or undef.
+
+=head2 Zip files
+
+C<< new( input => '1234567.zip' ) >> reads the zip geocaching.com sends
+as it is: the caches from C<1234567.gpx>, and the extra waypoints from
+C<1234567-wpts.gpx> if it's there.
+
+=head2 add_waypoints( input => $path ) or add_waypoints( xml => $string )
+
+Reads a Pocket Query's C<-wpts.gpx> file (parking, trailheads, stages)
+and attaches each waypoint to its cache: C<PKRB002> and C<S1RB002>
+belong to C<GCRB002>. See L<Geo::Cache/waypoints> and
+L<Geo::Cache/parking>. Returns C<$self>.
+
+=head2 orphan_waypoints
+
+Waypoints from C<add_waypoints> whose cache isn't in this file.
 
 =head2 filter( %conditions )
 

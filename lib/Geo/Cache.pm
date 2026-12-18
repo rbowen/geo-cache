@@ -4,7 +4,7 @@ use warnings;
 use Carp qw(croak);
 use Scalar::Util qw(blessed);
 
-our $VERSION = '0.31';
+our $VERSION = '0.32';
 
 my @FIELDS = qw(
   code id name lat lon placed url sym type container difficulty terrain
@@ -12,7 +12,7 @@ my @FIELDS = qw(
   short_description short_description_html
   long_description long_description_html
 );
-my @LISTS   = qw(logs attributes travelbugs);
+my @LISTS   = qw(logs attributes travelbugs waypoints);
 my %FIELD   = map { $_ => 1 } @FIELDS, @LISTS;
 my %NUMERIC = map { $_ => 1 } qw(difficulty terrain);
 
@@ -167,6 +167,31 @@ The cache's logs as L<Geo::Cache::Log> objects, in file order
 =cut
 
 sub logs { @{ $_[0]{logs} // [] } }
+
+=head2 waypoints
+
+Extra waypoints for this cache (parking, trailheads, stages of a
+multi-cache) as L<Geo::Gpx::Point> objects, once they've been read with
+L<Geo::Cache::File/add_waypoints>. Their C<type> is something like
+C<Waypoint|Parking Area>.
+
+=cut
+
+sub waypoints { @{ $_[0]{waypoints} // [] } }
+
+sub _add_waypoint { push @{ $_[0]{waypoints} }, $_[1]; return }
+
+=head2 parking
+
+The first parking waypoint, or undef. This is where you aim the car.
+
+=cut
+
+sub parking {
+    my $self = shift;
+    my ($p) = grep { ( $_->type // '' ) =~ /\|Parking Area$/ || ( $_->sym // '' ) eq 'Parking Area' } $self->waypoints;
+    return $p;
+}
 
 =head2 point
 

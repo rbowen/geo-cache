@@ -18,9 +18,7 @@ sub slurp {
     return <$fh>;
 }
 
-TODO: {
-    local $TODO = 'Issue #7: child waypoints';
-    todo_skip 'add_waypoints() is not written yet', 1 unless Geo::Cache::File->can('add_waypoints');
+{
 
     my $m = Geo::Cache::File->new( input => 't/data/modern.gpx' );
     is_deeply( [ $m->cache('GCRB002')->waypoints ], [], 'no waypoints before add_waypoints()' );
@@ -37,7 +35,7 @@ TODO: {
 
     my $p = $m->cache('GCRB002')->parking;
     is( $p && $p->name, 'PKRB002', 'parking()' );
-    is( $p && $p->lat,  38.051,    'parking lat' );
+    cmp_ok( $p && $p->lat, '==', 38.051, 'parking lat' );
 
     is_deeply( [ map { $_->name } $m->cache('GCRB001')->waypoints ], ['TRRB001'], 'a trailhead for GCRB001' );
     is( $m->cache('GCRB001')->parking, undef, 'a trailhead is not parking' );

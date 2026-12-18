@@ -1,5 +1,9 @@
 Revision history for Geo::Cache
 
+0.32  (never released)
+    - #7: add_waypoints() reads a -wpts.gpx file; waypoints(), parking()
+      and orphan_waypoints(). new() reads a Pocket Query zip directly.
+
 0.31  (never released)
     - #6: filter(), subset() and merge().
 
