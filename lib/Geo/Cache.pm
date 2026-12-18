@@ -1,73 +1,144 @@
 package Geo::Cache;
 use strict;
 use warnings;
+use Carp qw(croak);
 use POSIX qw(strftime);
 
-our $VERSION = '0.23';
+our $VERSION = '0.24';
 
-my @FIELDS = qw(lat lon time name desc url urlname sym type);
+my @FIELDS = qw(
+  code id name lat lon placed url sym type container difficulty terrain
+  placed_by owner owner_id country state hint available archived
+  short_description short_description_html
+  long_description long_description_html
+);
+my %FIELD   = map { $_ => 1 } @FIELDS;
+my %NUMERIC = map { $_ => 1 } qw(difficulty terrain);
 my $CACHEID = 0;
 
 =head1 NAME
 
-Geo::Cache - Object interface for GPS waypoints
+Geo::Cache - Read geocaching.com Pocket Query files
 
 =head1 SYNOPSIS
 
+    use Geo::Cache::File;
+    my $pq = Geo::Cache::File->new( input => 'pocket-query.gpx' );
+
+    for my $cache ( $pq->caches ) {
+        printf "%s  %-30s %s (%s/%s)  %s\n",
+            $cache->code, $cache->name, $cache->type,
+            $cache->difficulty, $cache->terrain, $cache->hint;
+    }
+
+    # Or build one by hand
     use Geo::Cache;
-    my $wpt = Geo::Cache->new(
+    my $cache = Geo::Cache->new(
+        code => 'GCGVW8',
+        name => 'Neither Hill nor Dale',
         lat  => '37.99815',
         lon  => '-85.302017',
-        time => $time,
-        name => 'GCGVW8',
-        desc => 'Neither Hill nor Dale',
-        sym  => 'geocache',
-        type => 'Geocache|Traditional Cache',
+        type => 'Traditional Cache',
     );
-    $wpt->url('https://coord.info/GCGVW8');
-
-    my $xml = $wpt->xml;
 
 =head1 DESCRIPTION
 
-Provide an object interface to Geocaching.com waypoints and/or
-geocaches, using the Groundspeak GPX file as the reference for what
-fields are valid.
+Geocaching.com sends cache data as GPX files called Pocket Queries.
+L<Geo::Cache::File> reads one; each cache in it is a C<Geo::Cache>
+object with the cache's name, rating, hint, description and so on.
 
-Three output methods are provided -- C<gpx>, C<gpsdrive>, and C<loc>,
-for outputting a single waypoint in one of these three formats. These
-can be used in conjunction with the L<Geo::Gpx> module to produce files
-of those formats.
+General GPX work (tracks, routes, distances) belongs to L<Geo::Gpx>.
 
 =head1 METHODS
 
-=head2 new
+=head2 new( %fields )
 
-Create a new C<Geo::Cache> object. Unknown fields are ignored.
-
-    my $wpt = Geo::Cache->new(
-        lat  => '37.99815',
-        lon  => '-85.302017',
-        name => 'GCGVW8',
-    );
+Builds a cache by hand. Croaks on a field it doesn't know, so typos
+don't pass silently.
 
 =cut
 
 sub new {
-    my ( $class, %parameters ) = @_;
-    my %valid = map { $_ => 1 } @FIELDS;
-    delete $parameters{$_} for grep { !$valid{$_} } keys %parameters;
-    return bless {%parameters}, ref($class) || $class;
+    my ( $class, %f ) = @_;
+    for my $k ( keys %f ) {
+        croak "Geo::Cache: unknown field '$k'" unless $FIELD{$k};
+    }
+    for my $k ( grep { $NUMERIC{$_} && defined $f{$_} && length $f{$_} } keys %f ) {
+        $f{$k} += 0;
+    }
+    return bless {%f}, ref($class) || $class;
 }
 
-=head2 Data methods
+=head2 Fields
 
-A data method is provided for each field: C<lat lon time name desc url
-urlname sym type>. Calling the method with no argument returns the
-value. Calling it with an argument sets the value.
+Each field has a method of the same name. With no argument it returns
+the value (undef if unknown); with an argument it sets it.
 
-    my $name = $cache->name;
-    $cache->lon(-84.8934);
+=over 4
+
+=item code
+
+The GC code, such as C<GCB003>.
+
+=item id
+
+Groundspeak's numeric id for the cache.
+
+=item name
+
+The cache's title, such as C<Fairfield's First>.
+
+=item lat, lon
+
+Coordinates, in decimal degrees.
+
+=item placed
+
+The date the cache was placed, as written in the file.
+
+=item url
+
+The cache page.
+
+=item sym
+
+The GPS symbol. C<Geocache Found> means you found it; see L</found>.
+
+=item type
+
+C<Traditional Cache>, C<Multi-cache>, C<Unknown (Mystery) Cache> and so on.
+
+=item container
+
+C<Micro>, C<Small>, C<Regular>, C<Large>, C<Other>, C<Virtual>, C<Not chosen>.
+
+=item difficulty, terrain
+
+Ratings from 1 to 5, as numbers (C<"2.0"> comes back as C<2>).
+
+=item placed_by, owner, owner_id
+
+Who placed it, the owner's account name, and its id.
+
+=item country, state
+
+Where it is.
+
+=item hint
+
+The hint, in plain text. (Groundspeak calls it C<encoded_hints>, but
+it isn't encoded in the file.)
+
+=item short_description, long_description
+
+The descriptions. C<short_description_html> and C<long_description_html>
+are true when the text is HTML.
+
+=item available, archived
+
+True or false.
+
+=back
 
 =cut
 
@@ -80,109 +151,107 @@ for my $field (@FIELDS) {
     };
 }
 
+=head2 found
+
+True when the file marks the cache as one you've found.
+
+=cut
+
+sub found { ( $_[0]{sym} // '' ) eq 'Geocache Found' ? 1 : 0 }
+
 =head2 gpx, xml
 
-Returns a blob of XML which constitutes one C<< <wpt> >> block of a
-Geocaching.com-style GPX data file. C<xml> is an alias for C<gpx>.
+Returns one C<< <wpt> >> block of a Pocket-Query-style GPX file.
+C<xml> is an alias for C<gpx>. (This writer is old and will be
+replaced; see issue #9.)
 
 =cut
 
 sub gpx {
     my $self = shift;
-    my @fields = @FIELDS[ 2 .. $#FIELDS ];    # everything but lat and lon
+    my %v = map { $_ => $self->{$_} // '' } @FIELDS;
+    $v{url}  ||= "https://coord.info/$v{code}";
+    $v{placed} ||= strftime( '%Y-%m-%dT%H:%M:%S', localtime );
+    $v{sym}  ||= 'Geocache';
+    $v{type} ||= 'Traditional Cache';
 
-    my $ret = qq~<wpt lat="$self->{lat}" lon="$self->{lon}">\n~;
-
-    # It appears that time, url and urlname are required fields
-    $self->{url}     ||= 'https://coord.info/' . ( $self->{name} // '' );
-    $self->{urlname} ||= 'Geo::Cache';
-
-    # Time looks like 2004-06-11T17:34:28.3952500-07:00
-    $self->{time} ||= strftime( '%Y-%m-%dT%H:%M:%S.0000000-07:00', localtime );
-    $self->{sym}  ||= 'box';
-
-    foreach my $x (@fields) {
-        if ( $self->{$x} ) {
-            $ret .= qq~<$x>$self->{$x}</$x>\n~;
-        }
-        else {
-            $ret .= "<$x />\n";
-        }
-    }
-
-    # Need to add a little more stuff in order for this to wind up
-    # generating valid GPX files
-    $CACHEID++;
-    $ret .= '<groundspeak:cache id="' . $$ . $CACHEID
-      . '" available="True" archived="False" xmlns:groundspeak="http://www.groundspeak.com/cache/1/0">' . "\n";
-    $ret .= qq|<groundspeak:name>$self->{name}</groundspeak:name>
-<groundspeak:type>Traditional Cache</groundspeak:type>
-<groundspeak:container>Regular</groundspeak:container>
-<groundspeak:difficulty>1</groundspeak:difficulty>
-<groundspeak:terrain>1</groundspeak:terrain>
-<groundspeak:country>United States</groundspeak:country>
-<groundspeak:state>Kentucky</groundpeak:state>
-<groundspeak:short_description>$self->{desc}</groundspeak:short_description>
-<groundspeak:long_description html="False">Geo::Cache</groundspeak:long_description>
-<groundspeak:encoded_hints />
+    my $cid = $$ . ++$CACHEID;
+    return <<"XML";
+<wpt lat="$v{lat}" lon="$v{lon}">
+<time>$v{placed}</time>
+<name>$v{code}</name>
+<desc>$v{name}</desc>
+<url>$v{url}</url>
+<urlname>$v{name}</urlname>
+<sym>$v{sym}</sym>
+<type>Geocache|$v{type}</type>
+<groundspeak:cache id="$cid" available="True" archived="False" xmlns:groundspeak="http://www.groundspeak.com/cache/1/0">
+<groundspeak:name>$v{name}</groundspeak:name>
+<groundspeak:type>$v{type}</groundspeak:type>
+<groundspeak:container>$v{container}</groundspeak:container>
+<groundspeak:difficulty>$v{difficulty}</groundspeak:difficulty>
+<groundspeak:terrain>$v{terrain}</groundspeak:terrain>
+<groundspeak:country>$v{country}</groundspeak:country>
+<groundspeak:state>$v{state}</groundpeak:state>
+<groundspeak:short_description>$v{short_description}</groundspeak:short_description>
+<groundspeak:long_description html="False">$v{long_description}</groundspeak:long_description>
+<groundspeak:encoded_hints>$v{hint}</groundspeak:encoded_hints>
 <groundspeak:logs>
 </groundspeak:logs>
 <groundspeak:travelbugs />
 </groundspeak:cache>
-|;
-
-    $ret .= "</wpt>\n";
-
-    return $ret;
+</wpt>
+XML
 }
 
-sub xml {
-    my $self = shift;
-    return $self->gpx;
-}
+sub xml { $_[0]->gpx }
 
 =head2 loc
 
-Returns the waypoint as a C<< <waypoint> >> block of a C<.loc> file.
+Returns the cache as a C<< <waypoint> >> block of a C<.loc> file.
 
 =cut
 
 sub loc {
     my $self = shift;
-
-    my $ret = '<waypoint>';
-    $CACHEID++;
-    $ret .= '<name ="' . $$ . $CACHEID . '"><![CDATA[' . $self->{name} . ']]></name>' . "\n";
-    $ret .= qq~<coord lat="$self->{lat}" lon="$self->{lon}"/>\n~;
-    $ret .= "<type>Geocache</type>\n";
-    $ret .= qq~<link text="Cache Details">$self->{name}</link>\n</waypoint>\n~;
-
-    return $ret;
+    my $code = $self->{code} // '';
+    my $name = $self->{name} // $code;
+    my $cid = $$ . ++$CACHEID;
+    return "<waypoint>"
+      . qq{<name ="$cid"><![CDATA[$name]]></name>\n}
+      . qq{<coord lat="$self->{lat}" lon="$self->{lon}"/>\n}
+      . "<type>Geocache</type>\n"
+      . qq{<link text="Cache Details">$code</link>\n</waypoint>\n};
 }
 
 =head2 gpsdrive
 
-Returns the waypoint as one line of a GPSDrive waypoint file.
+Returns the cache as one line of a GPSDrive waypoint file.
 
 =cut
 
 sub gpsdrive {
     my $self = shift;
-
-    my $name = $self->{name};
+    my $name = $self->{code} // '';
     $name =~ s/\W/_/g;
     $name =~ s/^_+//;
     $name =~ s/_{2,}/_/g;
     $name =~ s/^(.{15}).*/$1/;
-
-    return $name . "\t" . $self->{lat} . "\t" . $self->{lon} . "\tGeocache\n";
+    return "$name\t$self->{lat}\t$self->{lon}\tGeocache\n";
 }
 
 1;
 
 __END__
 
+=head1 CHANGES FROM 0.11
+
+The GC code is now C<code>, and C<name> is the cache's title. C<desc>,
+C<time> and C<urlname> are gone; use C<name>, C<placed> and C<url>.
+
 =head1 SEE ALSO
+
+L<Geo::Cache::File>, which reads Pocket Query files.
 
 L<Geo::Gpx>, which reads and writes GPX files in general.
 

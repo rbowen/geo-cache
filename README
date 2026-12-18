@@ -1,60 +1,109 @@
 NAME
-    Geo::Cache - Object interface for GPS waypoints
+    Geo::Cache - Read geocaching.com Pocket Query files
 
 SYNOPSIS
+        use Geo::Cache::File;
+        my $pq = Geo::Cache::File->new( input => 'pocket-query.gpx' );
+
+        for my $cache ( $pq->caches ) {
+            printf "%s  %-30s %s (%s/%s)  %s\n",
+                $cache->code, $cache->name, $cache->type,
+                $cache->difficulty, $cache->terrain, $cache->hint;
+        }
+
+        # Or build one by hand
         use Geo::Cache;
-        my $wpt = Geo::Cache->new(
+        my $cache = Geo::Cache->new(
+            code => 'GCGVW8',
+            name => 'Neither Hill nor Dale',
             lat  => '37.99815',
             lon  => '-85.302017',
-            time => $time,
-            name => 'GCGVW8',
-            desc => 'Neither Hill nor Dale',
-            sym  => 'geocache',
-            type => 'Geocache|Traditional Cache',
+            type => 'Traditional Cache',
         );
-        $wpt->url('https://coord.info/GCGVW8');
-
-        my $xml = $wpt->xml;
 
 DESCRIPTION
-    Provide an object interface to Geocaching.com waypoints and/or
-    geocaches, using the Groundspeak GPX file as the reference for what
-    fields are valid.
+    Geocaching.com sends cache data as GPX files called Pocket Queries.
+    Geo::Cache::File reads one; each cache in it is a "Geo::Cache" object
+    with the cache's name, rating, hint, description and so on.
 
-    Three output methods are provided -- "gpx", "gpsdrive", and "loc", for
-    outputting a single waypoint in one of these three formats. These can be
-    used in conjunction with the Geo::Gpx module to produce files of those
-    formats.
+    General GPX work (tracks, routes, distances) belongs to Geo::Gpx.
 
 METHODS
-  new
-    Create a new "Geo::Cache" object. Unknown fields are ignored.
+  new( %fields )
+    Builds a cache by hand. Croaks on a field it doesn't know, so typos
+    don't pass silently.
 
-        my $wpt = Geo::Cache->new(
-            lat  => '37.99815',
-            lon  => '-85.302017',
-            name => 'GCGVW8',
-        );
+  Fields
+    Each field has a method of the same name. With no argument it returns
+    the value (undef if unknown); with an argument it sets it.
 
-  Data methods
-    A data method is provided for each field: "lat lon time name desc url
-    urlname sym type". Calling the method with no argument returns the
-    value. Calling it with an argument sets the value.
+    code
+        The GC code, such as "GCB003".
 
-        my $name = $cache->name;
-        $cache->lon(-84.8934);
+    id  Groundspeak's numeric id for the cache.
+
+    name
+        The cache's title, such as "Fairfield's First".
+
+    lat, lon
+        Coordinates, in decimal degrees.
+
+    placed
+        The date the cache was placed, as written in the file.
+
+    url The cache page.
+
+    sym The GPS symbol. "Geocache Found" means you found it; see "found".
+
+    type
+        "Traditional Cache", "Multi-cache", "Unknown (Mystery) Cache" and so
+        on.
+
+    container
+        "Micro", "Small", "Regular", "Large", "Other", "Virtual", "Not
+        chosen".
+
+    difficulty, terrain
+        Ratings from 1 to 5, as numbers ("2.0" comes back as 2).
+
+    placed_by, owner, owner_id
+        Who placed it, the owner's account name, and its id.
+
+    country, state
+        Where it is.
+
+    hint
+        The hint, in plain text. (Groundspeak calls it "encoded_hints", but
+        it isn't encoded in the file.)
+
+    short_description, long_description
+        The descriptions. "short_description_html" and
+        "long_description_html" are true when the text is HTML.
+
+    available, archived
+        True or false.
+
+  found
+    True when the file marks the cache as one you've found.
 
   gpx, xml
-    Returns a blob of XML which constitutes one "<wpt>" block of a
-    Geocaching.com-style GPX data file. "xml" is an alias for "gpx".
+    Returns one "<wpt>" block of a Pocket-Query-style GPX file. "xml" is an
+    alias for "gpx". (This writer is old and will be replaced; see issue
+    #9.)
 
   loc
-    Returns the waypoint as a "<waypoint>" block of a ".loc" file.
+    Returns the cache as a "<waypoint>" block of a ".loc" file.
 
   gpsdrive
-    Returns the waypoint as one line of a GPSDrive waypoint file.
+    Returns the cache as one line of a GPSDrive waypoint file.
+
+CHANGES FROM 0.11
+    The GC code is now "code", and "name" is the cache's title. "desc",
+    "time" and "urlname" are gone; use "name", "placed" and "url".
 
 SEE ALSO
+    Geo::Cache::File, which reads Pocket Query files.
+
     Geo::Gpx, which reads and writes GPX files in general.
 
     <https://www.geocaching.com/>

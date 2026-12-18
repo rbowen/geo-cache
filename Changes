@@ -1,5 +1,13 @@
 Revision history for Geo::Cache
 
+0.24  (unreleased)
+    - #2: Geo::Cache::File reads Pocket Query files (GPX 1.0 and 1.1,
+      Groundspeak schemas 1.0 and 1.0.1).
+    - Breaking: the GC code is now code(), and name() is the cache's
+      title. desc, time and urlname are gone. new() croaks on unknown
+      fields.
+    - found() is true for caches the file marks as found.
+
 0.23  (unreleased)
     - #1: modernized. Apache 2.0 license, Perl 5.014, strict and
       warnings, no AUTOLOAD. Dropped Time::CTime (now POSIX) and

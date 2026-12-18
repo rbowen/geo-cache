@@ -4,12 +4,13 @@ MANIFEST
 Makefile.PL
 README
 lib/Geo/Cache.pm
+lib/Geo/Cache/File.pm
 t/01load.t
 t/10hygiene.t
 t/20read.t
 t/30logs.t
 t/40attributes.t
-t/sample.gpx
 t/data/gpx11.gpx
 t/data/modern.gpx
 t/data/schema101.gpx
+t/sample.gpx

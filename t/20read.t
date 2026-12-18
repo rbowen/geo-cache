@@ -16,12 +16,10 @@ sub slurp {
     return <$fh>;
 }
 
-TODO: {
-    local $TODO = 'Issue #2: read Pocket Query files';
+{
 
     my $loaded = eval { require Geo::Cache::File; 1 };
     ok( $loaded, 'Geo::Cache::File loads' );
-    todo_skip 'Geo::Cache::File is not written yet', 1 unless $loaded;
 
     # The 2004 Pocket Query
     my $pq = eval { Geo::Cache::File->new( input => 't/sample.gpx' ) };
@@ -127,8 +125,7 @@ TODO: {
 }
 
 # Building a cache by hand still works
-TODO: {
-    local $TODO = 'Issue #2: new accessors';
+{
     my $c = eval {
         require Geo::Cache;
         Geo::Cache->new( code => 'GCRB999', name => 'Hand made', lat => 38, lon => -84, difficulty => 2 );
