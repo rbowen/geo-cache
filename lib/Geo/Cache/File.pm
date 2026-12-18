@@ -4,8 +4,9 @@ use warnings;
 use Carp qw(croak);
 use XML::LibXML;
 use Geo::Cache;
+use Geo::Cache::Log;
 
-our $VERSION = '0.24';
+our $VERSION = '0.25';
 
 my %GPX_NS = (
     'http://www.topografix.com/GPX/1/0' => '1.0',
@@ -90,7 +91,31 @@ sub _cache_from_wpt {
         $f{"${d}_html"} = _bool( $el->getAttribute('html') );
     }
     delete $f{$_} for grep { !defined $f{$_} } keys %f;
+    $f{logs} = [ map { _log($_) } map { _kids( $_, 'log' ) } _kids( $gs, 'logs' ) ];
     return Geo::Cache->new(%f);
+}
+
+sub _log {
+    my $el = shift;
+    my %f  = (
+        id   => $el->getAttribute('id'),
+        date => _text( $el, 'date' ),
+        type => _text( $el, 'type' ),
+    );
+    if ( my ($finder) = _kids( $el, 'finder' ) ) {
+        $f{finder}    = _text( $el, 'finder' );
+        $f{finder_id} = $finder->getAttribute('id');
+    }
+    if ( my ($text) = _kids( $el, 'text' ) ) {
+        $f{text}    = _text( $el, 'text' );
+        $f{encoded} = _bool( $text->getAttribute('encoded') );
+    }
+    if ( my ($wpt) = _kids( $el, 'log_wpt' ) ) {
+        $f{lat} = $wpt->getAttribute('lat');
+        $f{lon} = $wpt->getAttribute('lon');
+    }
+    delete $f{$_} for grep { !defined $f{$_} } keys %f;
+    return Geo::Cache::Log->new(%f);
 }
 
 # Child elements by local name, ignoring namespaces

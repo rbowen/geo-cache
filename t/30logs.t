@@ -6,12 +6,10 @@ use Test::More;
 # cacher asks of them: when was it last found, and has anyone failed
 # to find it since?
 
-TODO: {
-    local $TODO = 'Issue #3: logs';
+{
 
     my $loaded = eval { require Geo::Cache::File; require Geo::Cache::Log; 1 };
     ok( $loaded, 'Geo::Cache::Log loads' );
-    todo_skip 'Geo::Cache::Log is not written yet', 1 unless $loaded;
 
     my $pq = Geo::Cache::File->new( input => 't/sample.gpx' );
     my $total = 0;

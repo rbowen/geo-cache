@@ -4,8 +4,10 @@ use Test::More;
 
 use_ok('Geo::Cache');
 use_ok('Geo::Cache::File');
+use_ok('Geo::Cache::Log');
 ok( Geo::Cache->VERSION >= 0.23, 'version is above the old module version, 0.22' );
 is( Geo::Cache::File->VERSION, Geo::Cache->VERSION, 'both modules have the same version' );
+is( Geo::Cache::Log->VERSION, Geo::Cache->VERSION, 'Geo::Cache::Log has the same version' );
 isa_ok( Geo::Cache->new, 'Geo::Cache' );
 
 my $wpt = Geo::Cache->new(

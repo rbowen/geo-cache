@@ -4,7 +4,7 @@ use warnings;
 use Carp qw(croak);
 use POSIX qw(strftime);
 
-our $VERSION = '0.24';
+our $VERSION = '0.25';
 
 my @FIELDS = qw(
   code id name lat lon placed url sym type container difficulty terrain
@@ -12,7 +12,8 @@ my @FIELDS = qw(
   short_description short_description_html
   long_description long_description_html
 );
-my %FIELD   = map { $_ => 1 } @FIELDS;
+my @LISTS   = qw(logs);
+my %FIELD   = map { $_ => 1 } @FIELDS, @LISTS;
 my %NUMERIC = map { $_ => 1 } qw(difficulty terrain);
 my $CACHEID = 0;
 
@@ -158,6 +159,42 @@ True when the file marks the cache as one you've found.
 =cut
 
 sub found { ( $_[0]{sym} // '' ) eq 'Geocache Found' ? 1 : 0 }
+
+=head2 logs
+
+The cache's logs as L<Geo::Cache::Log> objects, in file order
+(Pocket Queries put the newest first). An empty list if there are none.
+
+=cut
+
+sub logs { @{ $_[0]{logs} // [] } }
+
+=head2 last_found
+
+The newest log that counts as a find (see L<Geo::Cache::Log/is_find>),
+or undef if nobody in the file has found it.
+
+=cut
+
+sub last_found {
+    my $self = shift;
+    my ($last) = sort { ( $b->date // '' ) cmp( $a->date // '' ) } grep { $_->is_find } $self->logs;
+    return $last;
+}
+
+=head2 recent_dnfs
+
+How many C<Didn't find it> logs are newer than the last find. Two or
+three in a row usually means the cache has gone missing.
+
+=cut
+
+sub recent_dnfs {
+    my $self  = shift;
+    my $found = $self->last_found;
+    my $since = $found ? $found->date // '' : '';
+    return scalar grep { $_->type eq "Didn't find it" && ( $_->date // '' ) gt $since } $self->logs;
+}
 
 =head2 gpx, xml
 

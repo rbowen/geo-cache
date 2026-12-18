@@ -14,6 +14,7 @@ WriteMakefile(
         'POSIX'       => 0,
         'XML::LibXML' => 0,
         'Geo::Gpx'    => '1.11',
+        'DateTime::Format::ISO8601' => 0,
     },
     TEST_REQUIRES    => {
         'Test::More' => 0,

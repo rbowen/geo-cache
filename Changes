@@ -1,5 +1,9 @@
 Revision history for Geo::Cache
 
+0.25  (unreleased)
+    - #3: logs. Geo::Cache::Log, logs(), last_found(), recent_dnfs().
+      Log dates as DateTime objects through datetime().
+
 0.24  (unreleased)
     - #2: Geo::Cache::File reads Pocket Query files (GPX 1.0 and 1.1,
       Groundspeak schemas 1.0 and 1.0.1).

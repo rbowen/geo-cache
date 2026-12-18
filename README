@@ -86,6 +86,18 @@ METHODS
   found
     True when the file marks the cache as one you've found.
 
+  logs
+    The cache's logs as Geo::Cache::Log objects, in file order (Pocket
+    Queries put the newest first). An empty list if there are none.
+
+  last_found
+    The newest log that counts as a find (see "is_find" in Geo::Cache::Log),
+    or undef if nobody in the file has found it.
+
+  recent_dnfs
+    How many "Didn't find it" logs are newer than the last find. Two or
+    three in a row usually means the cache has gone missing.
+
   gpx, xml
     Returns one "<wpt>" block of a Pocket-Query-style GPX file. "xml" is an
     alias for "gpx". (This writer is old and will be replaced; see issue
