@@ -90,6 +90,22 @@ METHODS
     The cache's logs as Geo::Cache::Log objects, in file order (Pocket
     Queries put the newest first). An empty list if there are none.
 
+  attributes
+    The icons on the cache page (dogs allowed, available at all times, ...)
+    as hashrefs "{ id => 1, name => 'Dogs', inc => 1 }", in file order.
+    "inc" is 1 for yes and 0 for no. Only Groundspeak schema 1.0.1 files
+    have attributes; otherwise the list is empty.
+
+  attribute( $name_or_id )
+    1 if the cache has the attribute, 0 if it says it doesn't, undef if it
+    doesn't say. Names ignore case.
+
+        print "Bring the dog\n" if $cache->attribute('Dogs');
+
+  travelbugs
+    Trackables in the cache, as hashrefs "{ id => 23526, ref => 'TB5BE6',
+    name => 'Kiki-Woo' }".
+
   last_found
     The newest log that counts as a find (see "is_find" in Geo::Cache::Log),
     or undef if nobody in the file has found it.

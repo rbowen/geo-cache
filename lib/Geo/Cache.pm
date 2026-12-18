@@ -4,7 +4,7 @@ use warnings;
 use Carp qw(croak);
 use POSIX qw(strftime);
 
-our $VERSION = '0.25';
+our $VERSION = '0.26';
 
 my @FIELDS = qw(
   code id name lat lon placed url sym type container difficulty terrain
@@ -12,7 +12,7 @@ my @FIELDS = qw(
   short_description short_description_html
   long_description long_description_html
 );
-my @LISTS   = qw(logs);
+my @LISTS   = qw(logs attributes travelbugs);
 my %FIELD   = map { $_ => 1 } @FIELDS, @LISTS;
 my %NUMERIC = map { $_ => 1 } qw(difficulty terrain);
 my $CACHEID = 0;
@@ -168,6 +168,44 @@ The cache's logs as L<Geo::Cache::Log> objects, in file order
 =cut
 
 sub logs { @{ $_[0]{logs} // [] } }
+
+=head2 attributes
+
+The icons on the cache page (dogs allowed, available at all times, ...)
+as hashrefs C<< { id => 1, name => 'Dogs', inc => 1 } >>, in file
+order. C<inc> is 1 for yes and 0 for no. Only Groundspeak schema 1.0.1
+files have attributes; otherwise the list is empty.
+
+=cut
+
+sub attributes { @{ $_[0]{attributes} // [] } }
+
+=head2 attribute( $name_or_id )
+
+1 if the cache has the attribute, 0 if it says it doesn't, undef if it
+doesn't say. Names ignore case.
+
+    print "Bring the dog\n" if $cache->attribute('Dogs');
+
+=cut
+
+sub attribute {
+    my ( $self, $key ) = @_;
+    my $by_id = $key =~ /^\d+$/;
+    for my $a ( $self->attributes ) {
+        return $a->{inc} if $by_id ? $a->{id} == $key : lc $a->{name} eq lc $key;
+    }
+    return;
+}
+
+=head2 travelbugs
+
+Trackables in the cache, as hashrefs
+C<< { id => 23526, ref => 'TB5BE6', name => 'Kiki-Woo' } >>.
+
+=cut
+
+sub travelbugs { @{ $_[0]{travelbugs} // [] } }
 
 =head2 last_found
 

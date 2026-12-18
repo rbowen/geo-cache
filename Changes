@@ -1,5 +1,8 @@
 Revision history for Geo::Cache
 
+0.26  (unreleased)
+    - #4: attributes(), attribute($name_or_id) and travelbugs().
+
 0.25  (unreleased)
     - #3: logs. Geo::Cache::Log, logs(), last_found(), recent_dnfs().
       Log dates as DateTime objects through datetime().

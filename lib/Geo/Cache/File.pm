@@ -6,7 +6,7 @@ use XML::LibXML;
 use Geo::Cache;
 use Geo::Cache::Log;
 
-our $VERSION = '0.25';
+our $VERSION = '0.26';
 
 my %GPX_NS = (
     'http://www.topografix.com/GPX/1/0' => '1.0',
@@ -92,6 +92,14 @@ sub _cache_from_wpt {
     }
     delete $f{$_} for grep { !defined $f{$_} } keys %f;
     $f{logs} = [ map { _log($_) } map { _kids( $_, 'log' ) } _kids( $gs, 'logs' ) ];
+    $f{attributes} = [
+        map { +{ id => $_->getAttribute('id') + 0, inc => ( $_->getAttribute('inc') // 1 ) + 0, name => _trim( $_->textContent ) } }
+        map { _kids( $_, 'attribute' ) } _kids( $gs, 'attributes' )
+    ];
+    $f{travelbugs} = [
+        map { +{ id => $_->getAttribute('id') + 0, ref => $_->getAttribute('ref'), name => _text( $_, 'name' ) } }
+        map { _kids( $_, 'travelbug' ) } _kids( $gs, 'travelbugs' )
+    ];
     return Geo::Cache->new(%f);
 }
 
@@ -128,9 +136,10 @@ sub _kids {
 sub _text {
     my ( $el, $name ) = @_;
     my ($kid) = _kids( $el, $name ) or return;
-    ( my $t = $kid->textContent ) =~ s/^\s+|\s+$//g;
-    return $t;
+    return _trim( $kid->textContent );
 }
+
+sub _trim { ( my $t = shift ) =~ s/^\s+|\s+$//g; return $t }
 
 sub _bool { defined $_[0] && lc $_[0] eq 'true' ? 1 : 0 }
 

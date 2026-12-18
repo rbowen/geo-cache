@@ -5,12 +5,10 @@ use Test::More;
 # Issue #4: attributes (dogs allowed, available at all times, ...) and
 # travel bugs sitting in the cache.
 
-TODO: {
-    local $TODO = 'Issue #4: attributes and travel bugs';
+{
 
     my $loaded = eval { require Geo::Cache::File; Geo::Cache->can('attributes') };
     ok( $loaded, 'Geo::Cache can attributes()' );
-    todo_skip 'attributes() is not written yet', 1 unless $loaded;
 
     my $m = Geo::Cache::File->new( input => 't/data/schema101.gpx' );
     my $a = $m->cache('GCRB001');
