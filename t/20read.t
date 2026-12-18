@@ -71,19 +71,29 @@ TODO: {
     ok( !$c->archived, 'not archived' );
     is( $pq->cache('GCNOPE'), undef, 'cache() returns undef for an unknown code' );
 
-    # Today's layout
+    # Today's layout (checked against a real Pocket Query, December 2026)
     my $m = eval { Geo::Cache::File->new( input => 't/data/modern.gpx' ) };
     is( $m->count, 3, '3 caches in modern.gpx' );
-    is( $m->groundspeak_version, '1.0.1', 'Groundspeak schema 1.0.1' );
+    is( $m->groundspeak_version, '1.0', 'still Groundspeak schema 1.0' );
     my $a = $m->cache('GCRB001');
     is( $a->name,       'Asparagus Patch', 'modern: name' );
     is( $a->difficulty, 1.5,               'modern: half-star difficulty' );
+    is( $a->terrain,    2,                 'modern: "2.0" comes back as the number 2' );
+    is( $a->url, 'https://coord.info/GCRB001', 'modern: coord.info url' );
     is( $a->hint, 'Under the big rock & behind the tree', 'modern: hint' );
     is( $a->long_description, '<p>Bring a pen & a snack.</p>', 'modern: HTML description is decoded once' );
     ok( $a->long_description_html, 'modern: long description is HTML' );
+    ok( $a->found, 'modern: <sym>Geocache Found</sym> means you found it' );
+    ok( !$m->cache('GCRB002')->found, 'modern: <sym>Geocache</sym> means you have not' );
     is( $m->cache('GCRB002')->type, 'Multi-cache', 'modern: Multi-cache spelling kept' );
+    is( $m->cache('GCRB003')->type, 'Unknown (Mystery) Cache', 'modern: mystery cache type' );
     my $f = $m->cache('GCRB003');
     ok( $f->archived && !$f->available, 'modern: archived and not available' );
+
+    # Schema 1.0.1, which adds attributes
+    my $s101 = eval { Geo::Cache::File->new( input => 't/data/schema101.gpx' ) };
+    is( $s101 && $s101->groundspeak_version, '1.0.1', 'Groundspeak schema 1.0.1' );
+    is( $s101 && $s101->count, 3, '3 caches in schema101.gpx' );
 
     # GPX 1.1 with <extensions>
     my $x = eval { Geo::Cache::File->new( input => 't/data/gpx11.gpx' ) };

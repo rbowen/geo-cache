@@ -14,3 +14,4 @@ t/30logs.t
 t/40attributes.t
 t/data/modern.gpx
 t/data/gpx11.gpx
+t/data/schema101.gpx

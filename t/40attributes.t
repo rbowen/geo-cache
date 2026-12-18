@@ -12,7 +12,7 @@ TODO: {
     ok( $loaded, 'Geo::Cache::File loads' );
     todo_skip 'Geo::Cache::File is not written yet', 1 unless $loaded;
 
-    my $m = Geo::Cache::File->new( input => 't/data/modern.gpx' );
+    my $m = Geo::Cache::File->new( input => 't/data/schema101.gpx' );
     my $a = $m->cache('GCRB001');
 
     is_deeply(
