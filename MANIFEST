@@ -11,7 +11,12 @@ t/10hygiene.t
 t/20read.t
 t/30logs.t
 t/40attributes.t
+t/50distance.t
+t/60filter.t
+t/70waypoints.t
+t/80rot13.t
 t/data/gpx11.gpx
+t/data/modern-wpts.gpx
 t/data/modern.gpx
 t/data/schema101.gpx
 t/sample.gpx

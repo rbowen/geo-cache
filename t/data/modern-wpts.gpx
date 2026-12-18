@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made-up extra waypoints to go with modern.gpx, in the layout of a
+     Pocket Query's -wpts.gpx file. Not yet checked against a real one.
+     None of these exist. -->
+<gpx xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" version="1.0" creator="Groundspeak Pocket Query" xsi:schemaLocation="http://www.topografix.com/GPX/1/0 http://www.topografix.com/GPX/1/0/gpx.xsd" xmlns="http://www.topografix.com/GPX/1/0">
+  <name>Waypoints for Cache Listings Generated from Geocaching.com</name>
+  <desc>This is a list of supporting waypoints for caches generated from Geocaching.com</desc>
+  <author>Groundspeak</author>
+  <email>contact@geocaching.com</email>
+  <time>2026-12-18T17:36:12.0651404Z</time>
+  <keywords>cache, geocache, waypoints</keywords>
+  <bounds minlat="38.04" minlon="-84.6" maxlat="38.1" maxlon="-84.4" />
+  <wpt lat="38.051000" lon="-84.490000">
+    <time>2020-10-31T00:00:00</time>
+    <name>PKRB002</name>
+    <cmt>Free parking on the street after 6pm.</cmt>
+    <desc>Werewolf Moon parking</desc>
+    <url>https://coord.info/PKRB002</url>
+    <urlname>Parking</urlname>
+    <sym>Parking Area</sym>
+    <type>Waypoint|Parking Area</type>
+  </wpt>
+  <wpt lat="38.051800" lon="-84.489400">
+    <time>2020-10-31T00:00:00</time>
+    <name>S1RB002</name>
+    <cmt>Count the windows on the clock tower.</cmt>
+    <desc>Werewolf Moon stage 1</desc>
+    <url>https://coord.info/S1RB002</url>
+    <urlname>Stage 1</urlname>
+    <sym>Physical Stage</sym>
+    <type>Waypoint|Physical Stage</type>
+  </wpt>
+  <wpt lat="38.040000" lon="-84.504000">
+    <time>2019-05-04T00:00:00</time>
+    <name>TRRB001</name>
+    <cmt>Start from the farmers market.</cmt>
+    <desc>Asparagus Patch trailhead</desc>
+    <url>https://coord.info/TRRB001</url>
+    <urlname>Trailhead</urlname>
+    <sym>Trailhead</sym>
+    <type>Waypoint|Trailhead</type>
+  </wpt>
+  <wpt lat="38.100000" lon="-84.400000">
+    <time>2021-01-01T00:00:00</time>
+    <name>PKZZ999</name>
+    <cmt>This one's cache isn't in the file.</cmt>
+    <desc>Orphan parking</desc>
+    <url>https://coord.info/PKZZ999</url>
+    <urlname>Parking</urlname>
+    <sym>Parking Area</sym>
+    <type>Waypoint|Parking Area</type>
+  </wpt>
+</gpx>

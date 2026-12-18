@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use Carp qw(croak);
 
-our $VERSION = '0.28';
+our $VERSION = '0.29';
 
 my @FIELDS = qw(
   code id name lat lon placed url sym type container difficulty terrain

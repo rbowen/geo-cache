@@ -6,7 +6,7 @@ use XML::LibXML;
 use Geo::Cache;
 use Geo::Cache::Log;
 
-our $VERSION = '0.28';
+our $VERSION = '0.29';
 
 my %GPX_NS = (
     'http://www.topografix.com/GPX/1/0' => '1.0',

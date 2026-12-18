@@ -1,5 +1,9 @@
 Revision history for Geo::Cache
 
+0.29  (never released)
+    - Sprint 2 tests, in TODO blocks: #5 distances, #6 filter, #7 extra
+      waypoints and zip files, #8 ROT13.
+
 0.28  2026-12-18
     - First release of the rewrite. Reads geocaching.com Pocket Query
       files: caches, logs, attributes and travel bugs. See 0.23-0.27
