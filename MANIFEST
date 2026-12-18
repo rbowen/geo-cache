@@ -8,3 +8,9 @@ t/002_waypoint.t
 t/sample.gpx
 Makefile.PL
 META.yml                                 Module meta-data (added by MakeMaker)
+t/10hygiene.t
+t/20read.t
+t/30logs.t
+t/40attributes.t
+t/data/modern.gpx
+t/data/gpx11.gpx
