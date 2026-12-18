@@ -1,5 +1,8 @@
 Revision history for Geo::Cache
 
+0.31  (never released)
+    - #6: filter(), subset() and merge().
+
 0.30  (never released)
     - #5: point(), distance_to(), nearest(), within(), bounds() and
       to_gpx(). Geo::Gpx is a prerequisite again. Distances use our own

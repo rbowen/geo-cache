@@ -4,7 +4,7 @@ use warnings;
 use Carp qw(croak);
 use Scalar::Util qw(blessed);
 
-our $VERSION = '0.30';
+our $VERSION = '0.31';
 
 my @FIELDS = qw(
   code id name lat lon placed url sym type container difficulty terrain

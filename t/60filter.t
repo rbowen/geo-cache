@@ -10,9 +10,7 @@ my $m  = Geo::Cache::File->new( input => 't/data/modern.gpx' );
 my $pq = Geo::Cache::File->new( input => 't/sample.gpx' );
 sub codes { [ map { $_->code } @_ ] }
 
-TODO: {
-    local $TODO = 'Issue #6: filter';
-    todo_skip 'filter() is not written yet', 1 unless Geo::Cache::File->can('filter');
+{
 
     is_deeply( codes( $m->filter ), [qw(GCRB001 GCRB002 GCRB003)], 'no conditions: everything, in file order' );
 
@@ -54,10 +52,8 @@ TODO: {
     like( $@, qr/^Geo::Cache::File: difficulty range needs two numbers/, 'bad range croaks' );
 }
 
-TODO: {
-    local $TODO = 'Issue #6: near';
-    todo_skip 'near needs #5 and filter()', 1
-      unless Geo::Cache::File->can('filter') && Geo::Cache->can('point') && eval { require Geo::Gpx; 1 };
+SKIP: {
+    skip 'Geo::Gpx is not installed', 3 unless eval { require Geo::Gpx; 1 };
 
     my $home = Geo::Gpx::Point->new( lat => 38.081, lon => -84.42 );
     is_deeply( codes( $m->filter( near => [ $home, 9000 ] ) ), [qw(GCRB003 GCRB002 GCRB001)],
@@ -68,9 +64,7 @@ TODO: {
         'near with another condition' );
 }
 
-TODO: {
-    local $TODO = 'Issue #6: subset and merge';
-    todo_skip 'subset() is not written yet', 1 unless Geo::Cache::File->can('subset');
+{
 
     my $sub = $m->subset( available => 1 );
     isa_ok( $sub, 'Geo::Cache::File', 'subset()' );

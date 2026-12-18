@@ -6,7 +6,7 @@ use XML::LibXML;
 use Geo::Cache;
 use Geo::Cache::Log;
 
-our $VERSION = '0.30';
+our $VERSION = '0.31';
 
 my %GPX_NS = (
     'http://www.topografix.com/GPX/1/0' => '1.0',
@@ -55,6 +55,89 @@ sub groundspeak_version { $_[0]{groundspeak_version} }
 sub caches              { @{ $_[0]{caches} } }
 sub count               { scalar @{ $_[0]{caches} } }
 sub cache               { $_[0]{by_code}{ $_[1] } }
+
+my %NUMERIC = map { $_ => 1 } qw(difficulty terrain);
+my %BOOL    = map { $_ => 1 } qw(available archived found);
+my %STRING  = map { $_ => 1 } qw(code name type container country state owner placed_by);
+my %SPECIAL = map { $_ => 1 } qw(attribute missing_ok near);
+
+sub filter {
+    my ( $self, %want ) = @_;
+    for my $k ( keys %want ) {
+        croak "Geo::Cache::File: can't filter on '$k'"
+          unless $NUMERIC{$k} || $BOOL{$k} || $STRING{$k} || $SPECIAL{$k};
+        croak "Geo::Cache::File: $k range needs two numbers"
+          if $NUMERIC{$k} && ref $want{$k} eq 'ARRAY' && @{ $want{$k} } != 2;
+    }
+    my @caches = grep { _matches( $_, \%want ) } $self->caches;
+    if ( my $near = $want{near} ) {
+        my ( $place, $meters ) = @$near;
+        my $p = Geo::Cache::_place($place);
+        @caches = map { $_->[1] }
+          sort { $a->[0] <=> $b->[0] }
+          grep { $_->[0] <= $meters }
+          map { [ Geo::Cache::_meters( $p, $_->point ), $_ ] } @caches;
+    }
+    return @caches;
+}
+
+sub _matches {
+    my ( $c, $want ) = @_;
+    for my $k ( keys %$want ) {
+        my $v = $want->{$k};
+        next if $k eq 'near';
+        if ( $k eq 'missing_ok' ) {
+            return 0 if !$v && $c->recent_dnfs >= 2;
+            next;
+        }
+        if ( $k eq 'attribute' ) {
+            for my $name ( keys %$v ) {
+                my $has = $c->attribute($name);
+                return 0 unless defined $has && $has == ( $v->{$name} ? 1 : 0 );
+            }
+            next;
+        }
+        my $have = $c->$k;
+        if ( $BOOL{$k} ) {
+            return 0 unless ( $have ? 1 : 0 ) == ( $v ? 1 : 0 );
+            next;
+        }
+        return 0 unless defined $have;
+        if    ( ref $v eq 'Regexp' )            { return 0 unless $have =~ $v }
+        elsif ( ref $v eq 'ARRAY' && $NUMERIC{$k} ) { return 0 unless $have >= $v->[0] && $have <= $v->[1] }
+        elsif ( ref $v eq 'ARRAY' )             { return 0 unless grep { $_ eq $have } @$v }
+        elsif ( $NUMERIC{$k} )                  { return 0 unless $have == $v }
+        else                                    { return 0 unless $have eq $v }
+    }
+    return 1;
+}
+
+sub subset {
+    my ( $self, %want ) = @_;
+    my $new = bless { %$self, caches => [], by_code => {} }, ref $self;
+    $new->_add($_) for $self->filter(%want);
+    return $new;
+}
+
+sub merge {
+    my ( $self, $other ) = @_;
+    $self->_add($_) for $other->caches;
+    return $self;
+}
+
+# Add a cache, replacing one with the same code in place
+sub _add {
+    my ( $self, $cache ) = @_;
+    my $code = $cache->code;
+    if ( defined $code && ( my $old = $self->{by_code}{$code} ) ) {
+        $_ = $cache for grep { $_ == $old } @{ $self->{caches} };
+    }
+    else {
+        push @{ $self->{caches} }, $cache;
+    }
+    $self->{by_code}{$code} = $cache if defined $code;
+    return;
+}
 
 sub nearest {
     my ( $self, $from, $n ) = @_;
@@ -233,6 +316,39 @@ How many caches there are.
 =head2 cache( $code )
 
 The cache with that GC code, or undef.
+
+=head2 filter( %conditions )
+
+The caches that match every condition, in file order (or closest
+first, with C<near>).
+
+    my @today = $pq->filter(
+        type       => qr/Traditional|Multi/,
+        difficulty => [ 1, 2.5 ],          # a range, inclusive
+        terrain    => [ 1, 2 ],
+        container  => [ 'Small', 'Regular' ],  # any of these
+        available  => 1,
+        found      => 0,
+        attribute  => { Dogs => 1 },
+        missing_ok => 0,                   # drop caches with 2+ DNFs since the last find
+        near       => [ '38.04,-84.50', 5000 ],  # meters; sorts closest first
+    );
+
+C<code name type container country state owner placed_by> match a
+string exactly, a regex, or any string in a list. C<difficulty> and
+C<terrain> match a number or a C<[ $min, $max ]> range. C<available>,
+C<archived> and C<found> match true or false. Unknown conditions croak.
+
+=head2 subset( %conditions )
+
+Like C<filter>, but returns a new C<Geo::Cache::File> holding the
+matches. The original is unchanged.
+
+=head2 merge( $other )
+
+Adds the caches from another C<Geo::Cache::File>. When both have the
+same code, the copy from C<$other> replaces the old one in place.
+Returns C<$self>.
 
 =head2 nearest( $place [, $n ] )
 
