@@ -1,5 +1,9 @@
 Revision history for Geo::Cache
 
+0.27  (unreleased)
+    - Removed the old gpx(), xml(), loc() and gpsdrive() writers. They
+      wrote broken XML. #9 brings a proper writer.
+
 0.26  (unreleased)
     - #4: attributes(), attribute($name_or_id) and travelbugs().
 

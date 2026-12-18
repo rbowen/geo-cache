@@ -114,20 +114,12 @@ METHODS
     How many "Didn't find it" logs are newer than the last find. Two or
     three in a row usually means the cache has gone missing.
 
-  gpx, xml
-    Returns one "<wpt>" block of a Pocket-Query-style GPX file. "xml" is an
-    alias for "gpx". (This writer is old and will be replaced; see issue
-    #9.)
-
-  loc
-    Returns the cache as a "<waypoint>" block of a ".loc" file.
-
-  gpsdrive
-    Returns the cache as one line of a GPSDrive waypoint file.
-
 CHANGES FROM 0.11
     The GC code is now "code", and "name" is the cache's title. "desc",
     "time" and "urlname" are gone; use "name", "placed" and "url".
+
+    The "gpx", "xml", "loc" and "gpsdrive" writers are gone for now. They
+    wrote broken XML. A proper writer is coming (issue #9).
 
 SEE ALSO
     Geo::Cache::File, which reads Pocket Query files.

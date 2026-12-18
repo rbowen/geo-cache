@@ -24,9 +24,10 @@ is( $wpt->code, 'GC1234',       'code' );
 is( $wpt->name, 'Sample cache', 'name' );
 $wpt->lon(-84.8934);
 is( $wpt->lon, -84.8934, 'setting a value' );
-like( $wpt->gpx, qr{<url>https://coord\.info/GC1234</url>}, 'default url is coord.info' );
-like( $wpt->gpx, qr{<name>GC1234</name>}, 'gpx() writes the code as the waypoint name' );
-like( $wpt->loc, qr{<link text="Cache Details">GC1234</link>}, 'loc()' );
-is( $wpt->gpsdrive, "GC1234\t37\t-84.8934\tGeocache\n", 'gpsdrive()' );
+
+# The old writers wrote broken XML; #9 brings a proper one
+for my $method (qw(gpx xml loc gpsdrive)) {
+    ok( !Geo::Cache->can($method), "old $method() writer is gone" );
+}
 
 done_testing();

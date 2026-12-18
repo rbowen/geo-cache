@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use Carp qw(croak);
 
-our $VERSION = '0.26';
+our $VERSION = '0.27';
 
 my @FIELDS = qw(id date type finder finder_id text encoded lat lon);
 my %FIELD  = map { $_ => 1 } @FIELDS;

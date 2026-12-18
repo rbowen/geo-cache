@@ -2,9 +2,8 @@ package Geo::Cache;
 use strict;
 use warnings;
 use Carp qw(croak);
-use POSIX qw(strftime);
 
-our $VERSION = '0.26';
+our $VERSION = '0.27';
 
 my @FIELDS = qw(
   code id name lat lon placed url sym type container difficulty terrain
@@ -15,7 +14,6 @@ my @FIELDS = qw(
 my @LISTS   = qw(logs attributes travelbugs);
 my %FIELD   = map { $_ => 1 } @FIELDS, @LISTS;
 my %NUMERIC = map { $_ => 1 } qw(difficulty terrain);
-my $CACHEID = 0;
 
 =head1 NAME
 
@@ -234,86 +232,6 @@ sub recent_dnfs {
     return scalar grep { $_->type eq "Didn't find it" && ( $_->date // '' ) gt $since } $self->logs;
 }
 
-=head2 gpx, xml
-
-Returns one C<< <wpt> >> block of a Pocket-Query-style GPX file.
-C<xml> is an alias for C<gpx>. (This writer is old and will be
-replaced; see issue #9.)
-
-=cut
-
-sub gpx {
-    my $self = shift;
-    my %v = map { $_ => $self->{$_} // '' } @FIELDS;
-    $v{url}  ||= "https://coord.info/$v{code}";
-    $v{placed} ||= strftime( '%Y-%m-%dT%H:%M:%S', localtime );
-    $v{sym}  ||= 'Geocache';
-    $v{type} ||= 'Traditional Cache';
-
-    my $cid = $$ . ++$CACHEID;
-    return <<"XML";
-<wpt lat="$v{lat}" lon="$v{lon}">
-<time>$v{placed}</time>
-<name>$v{code}</name>
-<desc>$v{name}</desc>
-<url>$v{url}</url>
-<urlname>$v{name}</urlname>
-<sym>$v{sym}</sym>
-<type>Geocache|$v{type}</type>
-<groundspeak:cache id="$cid" available="True" archived="False" xmlns:groundspeak="http://www.groundspeak.com/cache/1/0">
-<groundspeak:name>$v{name}</groundspeak:name>
-<groundspeak:type>$v{type}</groundspeak:type>
-<groundspeak:container>$v{container}</groundspeak:container>
-<groundspeak:difficulty>$v{difficulty}</groundspeak:difficulty>
-<groundspeak:terrain>$v{terrain}</groundspeak:terrain>
-<groundspeak:country>$v{country}</groundspeak:country>
-<groundspeak:state>$v{state}</groundpeak:state>
-<groundspeak:short_description>$v{short_description}</groundspeak:short_description>
-<groundspeak:long_description html="False">$v{long_description}</groundspeak:long_description>
-<groundspeak:encoded_hints>$v{hint}</groundspeak:encoded_hints>
-<groundspeak:logs>
-</groundspeak:logs>
-<groundspeak:travelbugs />
-</groundspeak:cache>
-</wpt>
-XML
-}
-
-sub xml { $_[0]->gpx }
-
-=head2 loc
-
-Returns the cache as a C<< <waypoint> >> block of a C<.loc> file.
-
-=cut
-
-sub loc {
-    my $self = shift;
-    my $code = $self->{code} // '';
-    my $name = $self->{name} // $code;
-    my $cid = $$ . ++$CACHEID;
-    return "<waypoint>"
-      . qq{<name ="$cid"><![CDATA[$name]]></name>\n}
-      . qq{<coord lat="$self->{lat}" lon="$self->{lon}"/>\n}
-      . "<type>Geocache</type>\n"
-      . qq{<link text="Cache Details">$code</link>\n</waypoint>\n};
-}
-
-=head2 gpsdrive
-
-Returns the cache as one line of a GPSDrive waypoint file.
-
-=cut
-
-sub gpsdrive {
-    my $self = shift;
-    my $name = $self->{code} // '';
-    $name =~ s/\W/_/g;
-    $name =~ s/^_+//;
-    $name =~ s/_{2,}/_/g;
-    $name =~ s/^(.{15}).*/$1/;
-    return "$name\t$self->{lat}\t$self->{lon}\tGeocache\n";
-}
 
 1;
 
@@ -323,6 +241,9 @@ __END__
 
 The GC code is now C<code>, and C<name> is the cache's title. C<desc>,
 C<time> and C<urlname> are gone; use C<name>, C<placed> and C<url>.
+
+The C<gpx>, C<xml>, C<loc> and C<gpsdrive> writers are gone for now.
+They wrote broken XML. A proper writer is coming (issue #9).
 
 =head1 SEE ALSO
 

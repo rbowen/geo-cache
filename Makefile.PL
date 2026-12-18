@@ -11,7 +11,6 @@ WriteMakefile(
     MIN_PERL_VERSION => '5.014',
     PREREQ_PM        => {
         'Carp'        => 0,
-        'POSIX'       => 0,
         'XML::LibXML' => 0,
         'Geo::Gpx'    => '1.11',
         'DateTime::Format::ISO8601' => 0,
